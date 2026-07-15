@@ -1,0 +1,120 @@
+@import "tailwindcss";
+
+@theme {
+  --color-accent: #0d9488;      /* Calming Teal */
+  --color-accent-hover: #0f766e;
+  --color-accent-light: #ccfbf1;
+  
+  --color-bg-base: var(--background);
+  --color-fg-base: var(--foreground);
+}
+
+:root {
+  --background: #fafafa;
+  --foreground: #171717;
+  --card-bg: #ffffff;
+  --card-border: #e5e5e5;
+  --muted-text: #666666;
+  --muted-bg: #f3f4f6;
+  --accent-glow: rgba(13, 148, 136, 0.15);
+  
+  /* Upscale design shadows and blurs */
+  --glass-bg: rgba(255, 255, 255, 0.75);
+  --glass-border: rgba(229, 229, 229, 0.6);
+  --premium-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.05), 0 1px 3px rgba(0, 0, 0, 0.02);
+  --card-glow: 0 0 20px 0 rgba(13, 148, 136, 0.02);
+}
+
+/* Class-based Dark Mode rules */
+:root.dark, .dark {
+  --background: #09090b;
+  --foreground: #fafafa;
+  --card-bg: #121214;
+  --card-border: #202023;
+  --muted-text: #a1a1aa;
+  --muted-bg: #18181b;
+  --accent-glow: rgba(13, 148, 136, 0.25);
+  
+  --glass-bg: rgba(18, 18, 20, 0.8);
+  --glass-border: rgba(32, 32, 35, 0.6);
+  --premium-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.5), 0 1px 3px rgba(0, 0, 0, 0.3);
+  --card-glow: 0 0 25px 0 rgba(13, 148, 136, 0.05);
+}
+
+body {
+  background-color: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  transition: background-color 0.4s cubic-bezier(0.4, 0, 0.2, 1), 
+              border-color 0.4s cubic-bezier(0.4, 0, 0.2, 1),
+              color 0.4s cubic-bezier(0.4, 0, 0.2, 1),
+              box-shadow 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Custom scrollbars for a cleaner UI */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--card-border);
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--muted-text);
+}
+
+/* Luxury card glows and highlights */
+.premium-card {
+  background-color: var(--card-bg);
+  border: 1px solid var(--card-border);
+  box-shadow: var(--premium-shadow);
+  position: relative;
+  overflow: hidden;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.premium-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--color-accent), transparent);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.premium-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--premium-shadow), var(--card-glow);
+  border-color: rgba(13, 148, 136, 0.3);
+}
+
+.premium-card:hover::before {
+  opacity: 1;
+}
+
+.glass-panel {
+  background-color: var(--glass-bg);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--glass-border);
+}
+
+/* Pulse animation for AI photo scan lines */
+@keyframes scan {
+  0% { transform: translateY(-100%); }
+  100% { transform: translateY(100%); }
+}
+
+.scan-line {
+  animation: scan 2s linear infinite;
+  background: linear-gradient(to bottom, transparent, var(--color-accent), transparent);
+}

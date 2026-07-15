@@ -1,4 +1,4 @@
-import { createClient } from '@supabase/supabase-js';
+import { createClient, SupabaseClient } from '@supabase/supabase-js';
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
 const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '';
@@ -15,7 +15,7 @@ export const isSupabaseConfigured = (): boolean => {
 };
 
 // Create client only if environment variables are properly provided
-let _supabase: ReturnType<typeof createClient> | null = null;
+let _supabase: SupabaseClient | null = null;
 try {
   if (isSupabaseConfigured()) {
     _supabase = createClient(supabaseUrl, supabaseAnonKey);

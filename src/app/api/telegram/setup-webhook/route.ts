@@ -46,10 +46,46 @@ export async function GET(request: Request) {
     const data = await res.json();
 
     if (data.ok) {
+      // Set Chat Menu Button to open the Web App
+      let menuButtonSuccess = false;
+      let menuButtonError = null;
+      const appUrl = process.env.NEXT_PUBLIC_APP_URL || origin;
+
+      try {
+        const menuBtnRes = await fetch(
+          `https://api.telegram.org/bot${telegramBotToken}/setChatMenuButton`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              menu_button: {
+                type: 'web_app',
+                text: 'CaloFit 🚀',
+                web_app: {
+                  url: appUrl,
+                },
+              },
+            }),
+          }
+        );
+        const menuBtnData = await menuBtnRes.json();
+        menuButtonSuccess = menuBtnData.ok;
+        if (!menuBtnData.ok) {
+          menuButtonError = menuBtnData.description;
+        }
+      } catch (err: unknown) {
+        menuButtonError = err instanceof Error ? err.message : String(err);
+      }
+
       return NextResponse.json({
         success: true,
         message: `✅ Webhook muvaffaqiyatli o'rnatildi!`,
         webhook_url: webhookUrl,
+        menu_button_setup: {
+          success: menuButtonSuccess,
+          app_url: appUrl,
+          error: menuButtonError,
+        },
         telegram_response: data,
       });
     } else {
@@ -62,9 +98,10 @@ export async function GET(request: Request) {
         { status: 400 }
       );
     }
-  } catch (err: any) {
+  } catch (err: unknown) {
+    const errMsg = err instanceof Error ? err.message : String(err);
     return NextResponse.json(
-      { error: 'Server xatosi', details: err.message },
+      { error: 'Server xatosi', details: errMsg },
       { status: 500 }
     );
   }

@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { supabase, isSupabaseConfigured } from '@/lib/supabase';
+import { supabase, isSupabaseConfigured, isMockModeEnabled } from '@/lib/supabase';
 import { getUserProfile, UserProfile, getFoodLogs, FoodLog } from '@/lib/db';
 import { Language, translations } from '@/lib/translations';
 import Auth from '@/components/Auth';
@@ -46,6 +46,7 @@ export default function Home() {
   const [activeTab, setActiveTab] = useState<'dashboard' | 'history' | 'settings' | 'chat'>('dashboard');
   const [loading, setLoading] = useState(true);
   const [isMockMode, setIsMockMode] = useState(false);
+  const [isConfigError, setIsConfigError] = useState(false);
 
   // Helper translations dictionary
   const t = translations[lang] || translations.en;
@@ -113,16 +114,23 @@ export default function Home() {
   // 3. Check database configurations & handle authentication
   useEffect(() => {
     const checkConfig = async () => {
-      const configured = isSupabaseConfigured();
-      setIsMockMode(!configured);
+      const mockEnabled = isMockModeEnabled();
+      setIsMockMode(mockEnabled);
 
-      if (!configured) {
+      if (mockEnabled) {
         // Run in local mock session
         const mockUser = { id: 'mock-user-123-abc', email: 'hello@calofit.ai' };
         setSessionUser(mockUser);
         await loadUserData(mockUser.id, mockUser.email);
         setLoading(false);
       } else {
+        const configured = isSupabaseConfigured();
+        if (!configured) {
+          setIsConfigError(true);
+          setLoading(false);
+          return;
+        }
+
         // Supabase authentication check
         const { data: { session } } = await supabase!.auth.getSession();
         
@@ -213,6 +221,32 @@ export default function Home() {
       <div className="flex-1 flex flex-col items-center justify-center text-[var(--muted-text)] gap-3 bg-[var(--background)]">
         <div className="w-10 h-10 border-2 border-accent/25 border-t-accent rounded-full animate-spin" />
         <span className="text-sm font-semibold tracking-tight">Booting CaloFit...</span>
+      </div>
+    );
+  }
+
+  if (isConfigError) {
+    return (
+      <div className="flex-1 flex flex-col items-center justify-center p-6 text-center bg-[var(--background)] min-h-screen">
+        <div className="w-full max-w-md bg-[var(--card-bg)] border border-[var(--card-border)] rounded-3xl p-8 shadow-xl relative overflow-hidden">
+          <div className="absolute -top-12 -left-12 w-24 h-24 bg-red-500/5 rounded-full blur-2xl pointer-events-none" />
+          <div className="absolute -bottom-12 -right-12 w-24 h-24 bg-red-500/5 rounded-full blur-2xl pointer-events-none" />
+
+          <div className="w-12 h-12 bg-red-500/10 rounded-2xl flex items-center justify-center text-red-500 mb-6 border border-red-500/15 mx-auto shadow-sm animate-pulse">
+            <Settings size={22} className="animate-spin" style={{ animationDuration: '3s' }} />
+          </div>
+          <h1 className="text-xl font-black tracking-tight text-[var(--foreground)] mb-3">Database Setup Required</h1>
+          <p className="text-xs text-[var(--muted-text)] mb-6 leading-relaxed">
+            CaloFit environment variables are not configured on this server. Please set the following environment variables in your hosting settings to enable user authentication and database persistence:
+          </p>
+          <div className="bg-[var(--muted-bg)] border border-[var(--card-border)] rounded-2xl p-4 text-[11px] font-mono text-left text-[var(--muted-text)] mb-6 overflow-x-auto space-y-2 select-all">
+            <div>NEXT_PUBLIC_SUPABASE_URL</div>
+            <div>NEXT_PUBLIC_SUPABASE_ANON_KEY</div>
+          </div>
+          <div className="text-[10px] text-accent font-bold uppercase tracking-wider">
+            Running in Production Mode
+          </div>
+        </div>
       </div>
     );
   }

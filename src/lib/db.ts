@@ -1,4 +1,12 @@
-import { supabase, isSupabaseConfigured } from './supabase';
+import { supabase, isMockModeEnabled } from './supabase';
+
+const checkDatabaseConnection = (): boolean => {
+  if (isMockModeEnabled()) return true;
+  if (!supabase) {
+    throw new Error('Database is not configured. Please set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY environment variables.');
+  }
+  return false;
+};
 
 export interface UserProfile {
   id: string;
@@ -68,7 +76,7 @@ const setLocalStorageData = <T>(key: string, value: T): void => {
 // --- Database Service Interface ---
 
 export async function getUserProfile(userId: string): Promise<UserProfile | null> {
-  if (!isSupabaseConfigured() || !supabase) {
+  if (checkDatabaseConnection() || !supabase) {
     // Mock Mode
     const profile = getLocalStorageData<UserProfile>('calofit_profile', DEFAULT_MOCK_PROFILE);
     // Ensure the ID matches what is requested
@@ -90,7 +98,7 @@ export async function getUserProfile(userId: string): Promise<UserProfile | null
 }
 
 export async function updateUserProfile(userId: string, updates: Partial<UserProfile>): Promise<UserProfile | null> {
-  if (!isSupabaseConfigured() || !supabase) {
+  if (checkDatabaseConnection() || !supabase) {
     // Mock Mode
     const current = getLocalStorageData<UserProfile>('calofit_profile', DEFAULT_MOCK_PROFILE);
     const updated = { ...current, ...updates, id: userId || DEFAULT_MOCK_USER_ID };
@@ -113,7 +121,7 @@ export async function updateUserProfile(userId: string, updates: Partial<UserPro
 }
 
 export async function getFoodLogs(userId: string, dateStr: string): Promise<FoodLog[]> {
-  if (!isSupabaseConfigured() || !supabase) {
+  if (checkDatabaseConnection() || !supabase) {
     // Mock Mode
     const logs = getLocalStorageData<FoodLog[]>('calofit_logs', []);
     return logs.filter(log => log.user_id === userId && log.log_date === dateStr);
@@ -134,7 +142,7 @@ export async function getFoodLogs(userId: string, dateStr: string): Promise<Food
 }
 
 export async function getAllFoodLogs(userId: string): Promise<FoodLog[]> {
-  if (!isSupabaseConfigured() || !supabase) {
+  if (checkDatabaseConnection() || !supabase) {
     // Mock Mode
     const logs = getLocalStorageData<FoodLog[]>('calofit_logs', []);
     return logs.filter(log => log.user_id === userId).sort((a, b) => new Date(b.log_date).getTime() - new Date(a.log_date).getTime());
@@ -169,7 +177,7 @@ export async function addFoodLog(
     total_calories: totalCalories,
   };
 
-  if (!isSupabaseConfigured() || !supabase) {
+  if (checkDatabaseConnection() || !supabase) {
     // Mock Mode
     const logs = getLocalStorageData<FoodLog[]>('calofit_logs', []);
     const createdLog: FoodLog = {
@@ -200,7 +208,7 @@ export async function updateFoodLog(
   parsedItems: FoodLogItem[],
   totalCalories: number
 ): Promise<FoodLog | null> {
-  if (!isSupabaseConfigured() || !supabase) {
+  if (checkDatabaseConnection() || !supabase) {
     // Mock Mode
     const logs = getLocalStorageData<FoodLog[]>('calofit_logs', []);
     const index = logs.findIndex(l => l.id === logId);
@@ -229,7 +237,7 @@ export async function updateFoodLog(
 }
 
 export async function deleteFoodLog(logId: string): Promise<boolean> {
-  if (!isSupabaseConfigured() || !supabase) {
+  if (checkDatabaseConnection() || !supabase) {
     // Mock Mode
     const logs = getLocalStorageData<FoodLog[]>('calofit_logs', []);
     const filtered = logs.filter(l => l.id !== logId);
@@ -262,7 +270,7 @@ export async function createSupportTicket(
     status: 'open' as const,
   };
 
-  if (!isSupabaseConfigured() || !supabase) {
+  if (checkDatabaseConnection() || !supabase) {
     // Mock Mode
     const tickets = getLocalStorageData<SupportTicket[]>('calofit_tickets', []);
     const createdTicket: SupportTicket = {
@@ -289,7 +297,7 @@ export async function createSupportTicket(
 }
 
 export async function getSupportTickets(userId: string): Promise<SupportTicket[]> {
-  if (!isSupabaseConfigured() || !supabase) {
+  if (checkDatabaseConnection() || !supabase) {
     // Mock Mode
     const tickets = getLocalStorageData<SupportTicket[]>('calofit_tickets', []);
     return tickets.filter(t => t.user_id === userId);
@@ -320,7 +328,7 @@ export async function generateTelegramLinkingCode(userId: string): Promise<strin
   const code = Math.floor(100000 + Math.random() * 900000).toString();
   const expiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString(); // 10 minutes expiry
 
-  if (!isSupabaseConfigured() || !supabase) {
+  if (checkDatabaseConnection() || !supabase) {
     // Mock Mode
     const codes = getLocalStorageData<LinkingCode[]>('calofit_linking_codes', []);
     // Remove any existing linking code for the user

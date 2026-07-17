@@ -27,4 +27,6 @@ try {
 
 export const supabase = _supabase;
 
-
+export const isMockModeEnabled = (): boolean => {
+  return !isSupabaseConfigured() && process.env.NODE_ENV === 'development';
+};

@@ -9,7 +9,7 @@ const telegramOwnerChatId = process.env.TELEGRAM_OWNER_CHAT_ID || '';
 const webhookSecret = process.env.TELEGRAM_BOT_WEBHOOK_SECRET || '';
 
 // Helper to send a message to a Telegram chat
-async function sendTelegramMessage(chatId: string, text: string) {
+async function sendTelegramMessage(chatId: string, text: string, replyMarkup?: unknown) {
   if (!telegramBotToken) {
     console.warn('TELEGRAM_BOT_TOKEN is not configured. Cannot send Telegram message.');
     return false;
@@ -17,14 +17,18 @@ async function sendTelegramMessage(chatId: string, text: string) {
   
   try {
     const url = `https://api.telegram.org/bot${telegramBotToken}/sendMessage`;
+    const body: Record<string, unknown> = {
+      chat_id: chatId,
+      text,
+      parse_mode: 'HTML',
+    };
+    if (replyMarkup) {
+      body.reply_markup = replyMarkup;
+    }
     const res = await fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        chat_id: chatId,
-        text,
-        parse_mode: 'HTML',
-      }),
+      body: JSON.stringify(body),
     });
     return res.ok;
   } catch (err) {
@@ -86,6 +90,28 @@ export async function POST(request: Request) {
     const text = message.text.trim();
     const commandMatch = text.match(/^\/([a-zA-Z0-9]+)(?:\s+(.+))?$/);
 
+    const appUrl = process.env.NEXT_PUBLIC_APP_URL || new URL(request.url).origin;
+    const langCode = payload.message?.from?.language_code || 'en';
+    let buttonText = 'Open App 🚀';
+    if (langCode.startsWith('uz')) {
+      buttonText = 'Ilovani ochish 🚀';
+    } else if (langCode.startsWith('ru')) {
+      buttonText = 'Открыть приложение 🚀';
+    }
+
+    const appReplyMarkup = {
+      inline_keyboard: [
+        [
+          {
+            text: buttonText,
+            web_app: {
+              url: appUrl,
+            },
+          },
+        ],
+      ],
+    };
+
     if (!commandMatch) {
       // Send Help message
       const helpMsg = `👋 <b>Welcome to CaloFit Support!</b>\n\n` +
@@ -93,12 +119,37 @@ export async function POST(request: Request) {
         `• <code>/link [code]</code> - Link your CaloFit web account\n` +
         `• <code>/suggest [text]</code> - Submit a feature suggestion\n` +
         `• <code>/complain [text]</code> - Submit a bug report or complaint`;
-      await sendTelegramMessage(chatId, helpMsg);
+      await sendTelegramMessage(chatId, helpMsg, appReplyMarkup);
       return NextResponse.json({ success: true });
     }
 
     const command = commandMatch[1].toLowerCase();
     const argument = commandMatch[2]?.trim() || '';
+
+    // --- Command: /start ---
+    if (command === 'start') {
+      let welcomeMsg = '';
+
+      if (langCode.startsWith('uz')) {
+        welcomeMsg = `👋 <b>CaloFit-ga xush kelibsiz!</b>\n\n` +
+          `CaloFit — bu sun'iy intellekt (AI) yordamida kaloriyalarni hisoblaydigan minimalist kundalikdir. ` +
+          `Taomlaringizni oddiy matn orqali yozib kiritishingiz yoki rasmga olib yuklashingiz mumkin, AI avtomatik tarzda kaloriya va ozuqaviy qiymatini hisoblab beradi.\n\n` +
+          `Ilovani ochish va undan foydalanishni boshlash uchun quyidagi tugmani bosing:`;
+      } else if (langCode.startsWith('ru')) {
+        welcomeMsg = `👋 <b>Добро пожаловать в CaloFit!</b>\n\n` +
+          `CaloFit — это минималистичный дневник калорий с искусственным интеллектом. ` +
+          `Вы можете описывать еду простым текстом или отправлять фотографии, а наш ИИ автоматически определит калорийность и состав.\n\n` +
+          `Чтобы запустить приложение и начать отслеживание, нажмите на кнопку ниже:`;
+      } else {
+        welcomeMsg = `👋 <b>Welcome to CaloFit!</b>\n\n` +
+          `CaloFit is a minimalist AI calorie tracker. ` +
+          `You can describe your meals in natural language or upload photos, and our AI will estimate the calories and breakdown.\n\n` +
+          `Press the button below to launch the application:`;
+      }
+
+      await sendTelegramMessage(chatId, welcomeMsg, appReplyMarkup);
+      return NextResponse.json({ success: true });
+    }
 
     // --- Command: /link ---
     if (command === 'link') {
@@ -228,11 +279,11 @@ export async function POST(request: Request) {
       `• <code>/link [code]</code>\n` +
       `• <code>/suggest [text]</code>\n` +
       `• <code>/complain [text]</code>`;
-    await sendTelegramMessage(chatId, defaultMsg);
+    await sendTelegramMessage(chatId, defaultMsg, appReplyMarkup);
     
     return NextResponse.json({ success: true });
 
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error('Error handling Telegram webhook:', err);
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
